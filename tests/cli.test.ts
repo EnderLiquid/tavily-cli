@@ -1,8 +1,6 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/cli.js";
+import { useTempHome } from "./temp-dir.js";
 
 let stdout = "";
 let stderr = "";
@@ -11,8 +9,8 @@ function args(...rest: string[]): string[] {
   return ["node", "tavily-cli", ...rest];
 }
 
-beforeEach(() => {
-  process.env.TAVILY_CLI_HOME = mkdtempSync(path.join(os.tmpdir(), "tavily-cli-cli-"));
+beforeEach((test) => {
+  useTempHome(test, "cli");
   stdout = "";
   stderr = "";
   vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => {

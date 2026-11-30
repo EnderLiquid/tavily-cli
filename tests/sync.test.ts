@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Api } from "../src/core/client.js";
@@ -7,6 +6,7 @@ import type { KeyEntry } from "../src/core/config.js";
 import { type Config, DEFAULTS, keyId } from "../src/core/config.js";
 import { emptyKeyState, type KeyState, type State } from "../src/core/state.js";
 import { syncKey, usageTruth } from "../src/core/sync.js";
+import { useTempHome } from "./temp-dir.js";
 
 const KEY = "tvly-test-key";
 const entry: KeyEntry = { label: "main", key: KEY, enabled: true };
@@ -49,9 +49,7 @@ function readKeyState(): KeyState {
   return value;
 }
 
-beforeEach(() => {
-  process.env.TAVILY_CLI_HOME = mkdtempSync(path.join(os.tmpdir(), "tavily-cli-sync-"));
-});
+beforeEach((test) => useTempHome(test, "sync"));
 
 describe("usageTruth", () => {
   it("takes the smaller of the plan and key remainders", () => {

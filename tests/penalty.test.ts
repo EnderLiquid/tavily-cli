@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type Config, DEFAULTS, type KeyEntry, keyId } from "../src/core/config.js";
 import { penalize, remainingOf } from "../src/core/pool.js";
 import { emptyKeyState, type KeyState, type State } from "../src/core/state.js";
+import { useTempHome } from "./temp-dir.js";
 
 const KEY = "tvly-test-key";
 const entry: KeyEntry = { label: "main", key: KEY, enabled: true };
@@ -28,9 +28,7 @@ function readKeyState(): KeyState {
   return value;
 }
 
-beforeEach(() => {
-  process.env.TAVILY_CLI_HOME = mkdtempSync(path.join(os.tmpdir(), "tavily-cli-penalty-"));
-});
+beforeEach((test) => useTempHome(test, "penalty"));
 
 describe("penalize", () => {
   it("leaves exactly one credit less than the estimate", async () => {

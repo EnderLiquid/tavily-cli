@@ -1,13 +1,9 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addKey, loadConfig, maskKey, removeKey } from "../src/core/config.js";
 import { CliError } from "../src/core/errors.js";
+import { useTempHome } from "./temp-dir.js";
 
-beforeEach(() => {
-  process.env.TAVILY_CLI_HOME = mkdtempSync(path.join(os.tmpdir(), "tavily-cli-config-"));
-});
+beforeEach((test) => useTempHome(test, "config"));
 
 describe("config", () => {
   it("starts empty with defaults", () => {

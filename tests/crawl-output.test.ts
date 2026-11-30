@@ -1,5 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
-import os from "node:os";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +7,7 @@ vi.mock("../src/core/runner.js", () => ({ postWithPool: vi.fn() }));
 import { runCli } from "../src/cli.js";
 import { postWithPool } from "../src/core/runner.js";
 import { crawlSlug } from "../src/ui/artifact.js";
+import { createTempDir, useTempHome } from "./temp-dir.js";
 
 let stdout = "";
 let stderr = "";
@@ -31,9 +31,9 @@ function paths(dir: string, names: string[]): string[] {
   return names.map((name) => path.join(dir, name));
 }
 
-beforeEach(() => {
-  process.env.TAVILY_CLI_HOME = mkdtempSync(path.join(os.tmpdir(), "tavily-cli-crawl-home-"));
-  workspace = mkdtempSync(path.join(os.tmpdir(), "tavily-cli-crawl-out-"));
+beforeEach((test) => {
+  useTempHome(test, "crawl-home");
+  workspace = createTempDir(test, "crawl-out");
   stdout = "";
   stderr = "";
   vi.mocked(postWithPool).mockReset();
