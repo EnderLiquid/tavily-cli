@@ -95,6 +95,7 @@ function extractionBody(opts: Record<string, unknown>): Record<string, unknown> 
   if (typeof opts.extractDepth === "string") body.extract_depth = opts.extractDepth;
   if (typeof opts.format === "string") body.format = opts.format;
   if (opts.includeImages === true) body.include_images = true;
+  if (opts.includeFavicon === true) body.include_favicon = true;
   return body;
 }
 
@@ -109,6 +110,7 @@ export function configureCrawl(cmd: Command): void {
     )
     .addOption(new Option("--format <format>", "content format").choices(["markdown", "text"]))
     .addOption(new Option("--include-images", "include image URLs"))
+    .addOption(new Option("--include-favicon", "include favicon URLs"))
     .addOption(new Option("--output-dir <dir>", "save each page as a .md file in this directory"));
 }
 

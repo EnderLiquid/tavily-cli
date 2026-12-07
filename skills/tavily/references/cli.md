@@ -77,6 +77,7 @@ tavily-cli extract 'https://example.com/report' 'https://example.com/summary'
 | `--extract-depth <basic\|advanced>` | basic | advanced 会抽取表格和嵌入内容，成功率更高；basic 每 5 个成功 URL 1 分，advanced 2 分。 |
 | `--format <markdown\|text>` | markdown | 正文格式。text 可能增加延迟。 |
 | `--include-images` | 关闭 | 附带从页面抽取的图片列表。 |
+| `--include-favicon` | 关闭 | 每页附带 favicon URL。 |
 | `--timeout <1-60>` | 不设 | 服务端等待上限，秒。不传时 basic 10 秒，advanced 30 秒。 |
 | `-o, --output [file]` | 不设 | 额外保存完整响应，不改变 stdout。 |
 
@@ -101,6 +102,7 @@ tavily-cli crawl 'https://docs.example.com' --select-paths '/guide/.*' --limit 2
 | `--extract-depth <basic\|advanced>` | basic | advanced 抽取表格和嵌入内容；basic 每 5 个成功页面 1 分，advanced 2 分。 |
 | `--format <markdown\|text>` | markdown | 正文格式。text 可能增加延迟。 |
 | `--include-images` | 关闭 | 附带图片列表。 |
+| `--include-favicon` | 关闭 | 每页附带 favicon URL。 |
 | `--timeout <10-150>` | 150 | 服务端等待上限，秒。 |
 | `-o, --output [file]` | 不设 | 额外保存完整响应，不改变 stdout。 |
 | `--output-dir <dir>` | 不设 | 每个有正文的成功页面保存为一个 `.md` 文件；不写 `.gitignore`。 |
