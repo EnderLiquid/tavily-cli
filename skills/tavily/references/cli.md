@@ -78,6 +78,7 @@ tavily-cli extract 'https://example.com/report' 'https://example.com/summary'
 | `--format <markdown\|text>` | markdown | 正文格式。text 可能增加延迟。 |
 | `--include-images` | 关闭 | 附带从页面抽取的图片列表。 |
 | `--include-favicon` | 关闭 | 每页附带 favicon URL。 |
+| `--include-published-date` | 关闭 | 每页附带 `published_date`（Beta），为估算的发布或最后更新日期，无法识别时为 `null`。用 `--json` 查看或用 `-o` 保存。 |
 | `--timeout <1-60>` | 不设 | 服务端等待上限，秒。不传时 basic 10 秒，advanced 30 秒。 |
 | `-o, --output [file]` | 不设 | 额外保存完整响应，不改变 stdout。 |
 

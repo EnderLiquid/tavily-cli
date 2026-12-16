@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/cli.js";
+import * as runner from "../src/core/runner.js";
 import { useTempHome } from "./temp-dir.js";
 
 let stdout = "";
@@ -25,6 +26,29 @@ beforeEach((test) => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("extract --include-published-date", () => {
+  const urls = ["https://example.com/a", "https://example.com/b"];
+
+  it("开启时请求日期，JSON 原样保留日期和 null", async () => {
+    const data = {
+      results: [
+        { url: urls[0], published_date: "Tue, 01 Dec 2026 00:00:00 GMT" },
+        { url: urls[1], published_date: null },
+      ],
+    };
+    const post = vi.spyOn(runner, "postWithPool").mockResolvedValue({ data, label: "main" });
+    expect(await runCli(args("extract", ...urls, "--include-published-date", "--json"))).toBe(0);
+    expect(post.mock.lastCall?.[2]).toMatchObject({ urls, include_published_date: true });
+    expect(JSON.parse(stdout)).toEqual(data);
+  });
+
+  it("默认不发送 include_published_date", async () => {
+    const post = vi.spyOn(runner, "postWithPool").mockResolvedValue({ data: {}, label: "main" });
+    expect(await runCli(args("extract", ...urls, "--json"))).toBe(0);
+    expect(post.mock.lastCall?.[2]).not.toHaveProperty("include_published_date");
+  });
 });
 
 describe("cli", () => {

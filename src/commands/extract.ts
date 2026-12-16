@@ -51,6 +51,9 @@ export function configure(cmd: Command): void {
     .addOption(new Option("--include-images", "include image URLs"))
     .addOption(new Option("--include-favicon", "include favicon URLs"))
     .addOption(
+      new Option("--include-published-date", "include estimated publish or update dates in JSON"),
+    )
+    .addOption(
       new Option(
         "--timeout <seconds>",
         `server-side wait limit (${EXTRACT_TIMEOUT_MIN_SEC}-${EXTRACT_TIMEOUT_MAX_SEC})`,
@@ -79,6 +82,7 @@ export async function run(
   if (typeof opts.format === "string") body.format = opts.format;
   if (opts.includeImages === true) body.include_images = true;
   if (opts.includeFavicon === true) body.include_favicon = true;
+  if (opts.includePublishedDate === true) body.include_published_date = true;
   const serverTimeout =
     typeof opts.timeout === "number" ? opts.timeout : EXTRACT_TIMEOUT_PLANNING_SEC;
   if (typeof opts.timeout === "number") body.timeout = opts.timeout;
