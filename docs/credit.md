@@ -64,7 +64,8 @@ sequenceDiagram
 结算时从响应读 `usage.credits`：
 
 - 为正数时 `settled += credits`。
-- 为 0 或缺失时 `settled += 0`。extract、map、crawl 按批次计费，未满一批返回 0，差额由下一次校准补齐。
+- 明确返回 0 时不增加 `settled`。extract、map、crawl 按批次计费，未满一批可能返回 0。
+- 字段缺失或不是有限数值时，按本次预估值结算，避免把未知消耗当成免费。
 - 请求失败时只扣回 `pending`，`settled` 不动。
 
 预留值始终扣回，不因失败而保留，所以失败不会污染余额估计。

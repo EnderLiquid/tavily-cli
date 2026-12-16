@@ -1,103 +1,49 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { searchParameters } from "@tavily/core/parameters";
 import { describe, expect, it } from "vitest";
 import { buildProgram } from "../src/cli.js";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const cliDoc = readFileSync(path.join(root, "skills/tavily/references/cli.md"), "utf8");
-const projectDoc = readFileSync(path.join(root, "docs/cli.md"), "utf8");
-const skillDoc = readFileSync(path.join(root, "skills/tavily/SKILL.md"), "utf8");
-const skillDesign = readFileSync(path.join(root, "docs/skill.md"), "utf8");
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const lines = read("../skills/tavily/references/cli.md").split(/\r?\n/);
+const program = buildProgram();
 
-function flagsIn(text: string): Set<string> {
-  return new Set([...text.matchAll(/--[a-z][a-z0-9-]*/g)].map((match) => match[0]));
-}
-
-function section(text: string, name: string): string {
-  const start = text.indexOf(`## ${name}`);
-  if (start === -1) return "";
-  const next = text.indexOf("\n## ", start + 1);
-  return text.slice(start, next === -1 ? undefined : next);
-}
-
-function knownFlags(): Set<string> {
-  const program = buildProgram();
-  const flags = new Set<string>(["--help"]);
-  for (const option of program.options) {
-    if (option.long) flags.add(option.long);
-  }
-  for (const command of program.commands) {
-    for (const option of command.options) {
-      if (option.long) flags.add(option.long);
-    }
+/** 只读取本节参数表首列，示例和说明里引用的选项不能代替参数定义。 */
+function documentedFlags(title: string): Set<string> {
+  const start = lines.indexOf(`## ${title}`);
+  expect(start, `缺少命令参考小节：${title}`).toBeGreaterThanOrEqual(0);
+  const flags = new Set<string>();
+  for (const row of lines.slice(start + 1)) {
+    if (row.startsWith("## ")) break;
+    if (!row.startsWith("|")) continue;
+    const column = row.replaceAll("\\|", "").split("|")[1] ?? "";
+    for (const flag of column.match(/--[a-z][a-z0-9-]*/g) ?? []) flags.add(flag);
   }
   return flags;
 }
 
-function searchFlags(): string[] {
-  const hidden = new Set(["query", "includeUsage"]);
-  return Object.keys(searchParameters)
-    .filter((key) => !hidden.has(key))
-    .map((key) =>
-      key === "searchDepth"
-        ? "--depth"
-        : `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`,
-    );
-}
-
-describe("文档", () => {
-  it("覆盖所有 CLI flag", () => {
-    const documented = flagsIn(cliDoc);
-    const missing = [...knownFlags()].filter((flag) => !documented.has(flag));
-    expect(missing).toEqual([]);
-  });
-
-  it("不记录不存在的 flag", () => {
-    const known = knownFlags();
-    const extra = [...flagsIn(cliDoc)].filter((flag) => !known.has(flag));
-    expect(extra).toEqual([]);
-  });
-
-  it("覆盖 searchParameters 的所有可见参数", () => {
-    const documented = flagsIn(cliDoc);
-    const missing = searchFlags().filter((flag) => !documented.has(flag));
-    expect(missing).toEqual([]);
-  });
-
-  it("每个命令的参数都出现在对应小节", () => {
-    const program = buildProgram();
-    for (const command of program.commands) {
-      const documented = flagsIn(section(cliDoc, command.name()));
-      const missing = command.options
-        .map((option) => option.long)
-        .filter((flag): flag is string => flag !== undefined && !documented.has(flag));
-      expect({ command: command.name(), missing }).toEqual({
-        command: command.name(),
-        missing: [],
-      });
+describe("命令参考", () => {
+  it("各节参数表与对应命令的可见选项完全一致", () => {
+    for (const cmd of [program, ...program.commands]) {
+      const title = cmd === program ? "全局选项" : cmd.name();
+      const options = cmd.createHelp().visibleOptions(cmd);
+      const flags = new Set(options.flatMap((option) => option.long ?? []));
+      if (cmd !== program) flags.delete("--help");
+      expect(documentedFlags(title), title).toEqual(flags);
     }
   });
 
-  it("项目文档只指向 skill 的命令参考", () => {
-    expect(projectDoc).toContain("../skills/tavily/references/cli.md");
-    expect(projectDoc).not.toContain("| 选项 |");
+  it("search 注册 SDK 的全部公开参数", () => {
+    const search = program.commands.find((cmd) => cmd.name() === "search");
+    const expected = Object.keys(searchParameters)
+      .filter((name) => name !== "query" && name !== "includeUsage")
+      .map((name) => (name === "searchDepth" ? "depth" : name));
+    expect(search?.options.map((option) => option.attributeName())).toEqual(
+      expect.arrayContaining(expected),
+    );
   });
 
-  it("SKILL.md 与设计文档都指向 references/cli.md", () => {
-    expect(skillDoc).toContain("(references/cli.md)");
-    expect(skillDoc).not.toContain("references/flags.md");
-    expect(skillDesign).toContain("references/cli.md");
-    expect(skillDesign).not.toContain("references/flags.md");
-  });
-
-  it("参考文档位于 references", () => {
-    expect(existsSync(path.join(root, "skills/tavily/cli.md"))).toBe(false);
-    expect(existsSync(path.join(root, "skills/tavily/references/cli.md"))).toBe(true);
-  });
-
-  it("旧的参数表已移除", () => {
-    expect(existsSync(path.join(root, "skills/tavily/references/flags.md"))).toBe(false);
+  it("项目文档和 Skill 链接到同一份命令参考", () => {
+    expect(read("../docs/cli.md")).toContain("(../skills/tavily/references/cli.md)");
+    expect(read("../skills/tavily/SKILL.md")).toContain("(references/cli.md)");
   });
 });

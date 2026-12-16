@@ -3,10 +3,10 @@ import { addKey, loadConfig, maskKey, removeKey } from "../src/core/config.js";
 import { CliError } from "../src/core/errors.js";
 import { useTempHome } from "./temp-dir.js";
 
-beforeEach((test) => useTempHome(test, "config"));
+describe("账号配置", () => {
+  beforeEach((test) => useTempHome(test, "config"));
 
-describe("config", () => {
-  it("starts empty with defaults", () => {
+  it("无配置文件时使用空号池和默认值", () => {
     const config = loadConfig();
     expect(config.keys).toEqual([]);
     expect(config.syncEvery).toBe(10);
@@ -14,23 +14,23 @@ describe("config", () => {
     expect(config.drainTimeoutSec).toBe(5);
   });
 
-  it("adds keys in order and persists them", async () => {
+  it("按添加顺序保存账号", async () => {
     await addKey("one", "tvly-1");
     await addKey("two", "tvly-2");
     expect(loadConfig().keys.map((entry) => entry.label)).toEqual(["one", "two"]);
   });
 
-  it("rejects duplicate labels and duplicate keys", async () => {
+  it("拒绝重复的标签或 key", async () => {
     await addKey("one", "tvly-1");
     await expect(addKey("one", "tvly-2")).rejects.toBeInstanceOf(CliError);
     await expect(addKey("two", "tvly-1")).rejects.toBeInstanceOf(CliError);
   });
 
-  it("rejects labels with whitespace", async () => {
+  it("拒绝包含空白的标签", async () => {
     await expect(addKey("two words", "tvly-2")).rejects.toBeInstanceOf(CliError);
   });
 
-  it("removes keys", async () => {
+  it("移除账号后再次移除应报错", async () => {
     await addKey("one", "tvly-1");
     await removeKey("one");
     expect(loadConfig().keys).toEqual([]);
@@ -38,9 +38,7 @@ describe("config", () => {
   });
 });
 
-describe("maskKey", () => {
-  it("keeps the prefix and last four characters", () => {
-    expect(maskKey("tvly-dev-1234567890abcd")).toBe("tvly-…abcd");
-    expect(maskKey("short")).toBe("…");
-  });
+it("掩码只保留前缀和末四位，短 key 整体隐藏", () => {
+  expect(maskKey("tvly-dev-1234567890abcd")).toBe("tvly-…abcd");
+  expect(maskKey("short")).toBe("…");
 });

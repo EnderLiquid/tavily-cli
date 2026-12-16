@@ -1,142 +1,89 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
-import type { Api } from "../src/core/client.js";
-import type { KeyEntry } from "../src/core/config.js";
-import { type Config, DEFAULTS, keyId } from "../src/core/config.js";
-import { emptyKeyState, type KeyState, type State } from "../src/core/state.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { syncKey, usageTruth } from "../src/core/sync.js";
+import { config, main, readKeyState, usage, writeState } from "./state-fixture.js";
 import { useTempHome } from "./temp-dir.js";
 
-const KEY = "tvly-test-key";
-const entry: KeyEntry = { label: "main", key: KEY, enabled: true };
-const config: Config = { keys: [entry], ...DEFAULTS };
-
-function usage(
-  planUsage: number,
-  planLimit: number | null = 1000,
-  keyLimit: number | null = null,
-  keyUsage = 0,
-) {
-  return {
-    key: { usage: keyUsage, limit: keyLimit },
-    account: { plan_usage: planUsage, plan_limit: planLimit },
-  };
-}
-
-function fakeApi(payload: unknown): Api {
-  return {
-    post: async () => ({}),
-    getUsage: async () => payload,
-  };
-}
-
-function writeState(overrides: Partial<KeyState>): void {
-  const state: State = {
-    version: 1,
-    cursor: null,
-    keys: { [keyId(KEY)]: { ...emptyKeyState("main"), ...overrides } },
-  };
-  writeFileSync(path.join(process.env.TAVILY_CLI_HOME ?? "", "state.json"), JSON.stringify(state));
-}
-
-function readKeyState(): KeyState {
-  const state = JSON.parse(
-    readFileSync(path.join(process.env.TAVILY_CLI_HOME ?? "", "state.json"), "utf8"),
-  ) as State;
-  const value = state.keys[keyId(KEY)];
-  if (value === undefined) throw new Error("missing key state");
-  return value;
-}
-
-beforeEach((test) => useTempHome(test, "sync"));
-
-describe("usageTruth", () => {
-  it("takes the smaller of the plan and key remainders", () => {
-    expect(usageTruth(usage(169)).baseRemaining).toBe(831);
+describe("额度真值", () => {
+  it("账号和 key 都有限额时取剩余额度较小的一方", () => {
+    expect(usageTruth(usage(990, 1000, 100, 80)).baseRemaining).toBe(10);
     expect(usageTruth(usage(950, 1000, 100, 80)).baseRemaining).toBe(20);
   });
 
-  it("ignores a null key limit", () => {
-    expect(usageTruth(usage(169, 1000, null)).baseRemaining).toBe(831);
-  });
-
-  it("marks both limits null as unlimited", () => {
+  it("只受有上限的一方约束，两者都不限额时才标记为无限", () => {
+    expect(usageTruth(usage(169)).baseRemaining).toBe(831);
+    expect(usageTruth(usage(0, null, 100, 80)).baseRemaining).toBe(20);
     expect(usageTruth(usage(0, null, null)).unlimited).toBe(true);
   });
 
-  it("rejects a response without an account", () => {
-    expect(() => usageTruth({ key: {} })).toThrow();
+  it("拒绝缺少账号信息的响应", () => {
+    expect(() => usageTruth({ key: {} })).toThrow("missing account");
   });
 });
 
-describe("syncKey", () => {
-  it("moves base to the server truth and drops the credits it counted", async () => {
-    writeState({ baseRemaining: 900, planUsage: 100, settled: 10 });
-    const outcome = await syncKey(config, entry, { api: fakeApi(usage(103)), force: true });
-    expect(outcome.ok).toBe(true);
-    const state = readKeyState();
-    expect(state.baseRemaining).toBe(897);
-    expect(state.settled).toBe(7);
-    expect(state.planUsage).toBe(103);
-    expect(state.callsSinceSync).toBe(0);
+describe("额度校准", () => {
+  beforeEach((test) => useTempHome(test, "sync"));
+
+  const fakeApi = (planUsage: number) => ({
+    post: vi.fn(),
+    getUsage: vi.fn().mockResolvedValue(usage(planUsage)),
   });
 
-  it("keeps local credits while the server usage counter has not moved", async () => {
-    writeState({ baseRemaining: 900, planUsage: 100, settled: 10 });
-    await syncKey(config, entry, { api: fakeApi(usage(100)), force: true });
-    const state = readKeyState();
-    expect(state.baseRemaining).toBe(900);
-    expect(state.settled).toBe(10);
-  });
-
-  it("clears settled when the billing period rolls over", async () => {
-    writeState({ baseRemaining: 5, planUsage: 995, settled: 3, penalty: 4 });
-    await syncKey(config, entry, { api: fakeApi(usage(0)), force: true });
-    const state = readKeyState();
-    expect(state.baseRemaining).toBe(1000);
-    expect(state.settled).toBe(0);
-    expect(state.penalty).toBe(0);
-  });
-
-  it("keeps the penalty when a sync learns nothing", async () => {
-    writeState({ baseRemaining: 100, planUsage: 900, settled: 5, penalty: 7 });
-    await syncKey(config, entry, { api: fakeApi(usage(900)), force: true });
-    expect(readKeyState().penalty).toBe(7);
-  });
-
-  it("clears the penalty once the server counter moves", async () => {
-    writeState({ baseRemaining: 100, planUsage: 900, settled: 5, penalty: 7 });
-    await syncKey(config, entry, { api: fakeApi(usage(902)), force: true });
-    const state = readKeyState();
-    expect(state.penalty).toBe(0);
-    expect(state.settled).toBe(3);
-  });
-
-  it("records failures and releases the lease", async () => {
-    writeState({ baseRemaining: 100, planUsage: 900 });
-    const failing: Api = {
-      post: async () => ({}),
-      getUsage: async () => {
-        throw new Error("boom");
-      },
-    };
-    const outcome = await syncKey(config, entry, { api: failing, force: true });
-    expect(outcome.ok).toBe(false);
-    const state = readKeyState();
-    expect(state.syncingUntil).toBeNull();
-    expect(state.lastError).toBe("boom");
-    expect(state.baseRemaining).toBe(100);
-  });
-
-  it("respects the minimum interval unless forced", async () => {
-    writeState({ baseRemaining: 100, planUsage: 900, lastSyncAttemptAt: Date.now() });
-    const skipped = await syncKey(config, entry, { api: fakeApi(usage(900)) });
-    expect(skipped.skipped).toBe(true);
-    const forced = await syncKey(config, entry, {
-      api: fakeApi(usage(900)),
-      force: true,
+  it("只扣除服务器已计入的消耗，清除临时扣减并重置调用计数", async () => {
+    await writeState({
+      baseRemaining: 900,
+      planUsage: 100,
+      settled: 10,
+      penalty: 7,
+      callsSinceSync: 10,
     });
-    expect(forced.ok).toBe(true);
+    const outcome = await syncKey(config, main, { api: fakeApi(103) });
+    expect(outcome.ok).toBe(true);
+    expect(await readKeyState()).toMatchObject({
+      baseRemaining: 897,
+      planUsage: 103,
+      settled: 7,
+      penalty: 0,
+      callsSinceSync: 0,
+      syncingUntil: null,
+    });
+  });
+
+  it.each([
+    { settled: 5, penalty: 7 },
+    { settled: 0, penalty: 0 },
+  ])("计数不变时保留消耗 $settled，扣减为 $penalty", async ({ settled, penalty }) => {
+    await writeState({ baseRemaining: 100, planUsage: 900, settled, penalty: 7 });
+    expect((await syncKey(config, main, { api: fakeApi(900) })).ok).toBe(true);
+    expect(await readKeyState()).toMatchObject({ baseRemaining: 100, settled, penalty });
+  });
+
+  it("计费周期翻转时清零已结算和临时扣减", async () => {
+    await writeState({ baseRemaining: 5, planUsage: 995, settled: 3, penalty: 4 });
+    await syncKey(config, main, { api: fakeApi(0) });
+    expect(await readKeyState()).toMatchObject({ baseRemaining: 1000, settled: 0, penalty: 0 });
+  });
+
+  it("失败时记录原因并释放租约，保留原余额", async () => {
+    await writeState({ baseRemaining: 100, planUsage: 900 });
+    const client = fakeApi(900);
+    client.getUsage.mockRejectedValue(new Error("boom"));
+    expect((await syncKey(config, main, { api: client })).ok).toBe(false);
+    expect(await readKeyState()).toMatchObject({
+      syncingUntil: null,
+      lastError: "boom",
+      baseRemaining: 100,
+    });
+  });
+
+  it("强制校准可以跳过最小间隔，不能抢占未过期的租约", async () => {
+    const now = Date.now();
+    const client = fakeApi(900);
+    await writeState({ lastSyncAttemptAt: now, syncingUntil: now + 5000 });
+    const options = { api: client, now, force: true };
+    expect((await syncKey(config, main, options)).skipped).toBe(true);
+    expect((await syncKey(config, main, { api: client, now: now + 5001 })).skipped).toBe(true);
+    expect(client.getUsage).not.toHaveBeenCalled();
+    expect((await syncKey(config, main, { ...options, now: now + 5001 })).ok).toBe(true);
+    expect(client.getUsage).toHaveBeenCalledOnce();
   });
 });

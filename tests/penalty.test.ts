@@ -1,62 +1,26 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { type Config, DEFAULTS, type KeyEntry, keyId } from "../src/core/config.js";
 import { penalize, remainingOf } from "../src/core/pool.js";
-import { emptyKeyState, type KeyState, type State } from "../src/core/state.js";
+import { config, main, readKeyState, writeState } from "./state-fixture.js";
 import { useTempHome } from "./temp-dir.js";
 
-const KEY = "tvly-test-key";
-const entry: KeyEntry = { label: "main", key: KEY, enabled: true };
-const config: Config = { keys: [entry], ...DEFAULTS };
+describe("额度收紧", () => {
+  beforeEach((test) => useTempHome(test, "penalty"));
 
-function writeState(overrides: Partial<KeyState>): void {
-  const state: State = {
-    version: 1,
-    cursor: null,
-    keys: { [keyId(KEY)]: { ...emptyKeyState("main"), ...overrides } },
-  };
-  writeFileSync(path.join(process.env.TAVILY_CLI_HOME ?? "", "state.json"), JSON.stringify(state));
-}
-
-function readKeyState(): KeyState {
-  const state = JSON.parse(
-    readFileSync(path.join(process.env.TAVILY_CLI_HOME ?? "", "state.json"), "utf8"),
-  ) as State;
-  const value = state.keys[keyId(KEY)];
-  if (value === undefined) throw new Error("missing key state");
-  return value;
-}
-
-beforeEach((test) => useTempHome(test, "penalty"));
-
-describe("penalize", () => {
-  it("leaves exactly one credit less than the estimate", async () => {
-    writeState({ baseRemaining: 100, settled: 0, pending: 0, penalty: 0 });
-    await penalize(config, entry, 2);
-    const state = readKeyState();
-    expect(state.penalty).toBe(99);
+  it("只退回本次预留，收紧后剩余额度比本次预估少一分", async () => {
+    await writeState({ baseRemaining: 100, settled: 5, pending: 7, pendingAt: Date.now() });
+    await penalize(config, main, 2);
+    const state = await readKeyState();
+    expect(state).toMatchObject({ pending: 5, settled: 5, penalty: 89 });
     expect(remainingOf(state)).toBe(1);
   });
 
-  it("accounts for an existing penalty", async () => {
-    writeState({ baseRemaining: 100, settled: 0, pending: 0, penalty: 50 });
-    await penalize(config, entry, 2);
-    const state = readKeyState();
-    expect(state.penalty).toBe(99);
-    expect(remainingOf(state)).toBe(1);
-  });
-
-  it("is idempotent", async () => {
-    writeState({ baseRemaining: 100, settled: 0, pending: 0, penalty: 0 });
-    await penalize(config, entry, 2);
-    await penalize(config, entry, 2);
-    expect(readKeyState().penalty).toBe(99);
-  });
-
-  it("refunds the reservation", async () => {
-    writeState({ baseRemaining: 100, settled: 0, pending: 2, penalty: 0 });
-    await penalize(config, entry, 2);
-    expect(readKeyState().pending).toBe(0);
+  it("重复失败不叠加扣减，也不放宽已有的更严格限制", async () => {
+    await writeState({ baseRemaining: 100, penalty: 50 });
+    await penalize(config, main, 2);
+    expect((await readKeyState()).penalty).toBe(99);
+    await penalize(config, main, 2);
+    expect((await readKeyState()).penalty).toBe(99);
+    await penalize(config, main, 5);
+    expect((await readKeyState()).penalty).toBe(99);
   });
 });

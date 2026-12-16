@@ -1,59 +1,54 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { runCli } from "../src/cli.js";
-import * as runner from "../src/core/runner.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { cli } from "./cli-helpers.js";
 import { useTempHome } from "./temp-dir.js";
 
-let stdout = "";
-let stderr = "";
+beforeEach((test) => useTempHome(test, "cli"));
 
-function args(...rest: string[]): string[] {
-  return ["node", "tavily-cli", ...rest];
-}
-
-beforeEach((test) => {
-  useTempHome(test, "cli");
-  stdout = "";
-  stderr = "";
-  vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => {
-    stdout += String(chunk);
-    return true;
-  });
-  vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => {
-    stderr += String(chunk);
-    return true;
-  });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-describe("extract --include-published-date", () => {
-  const urls = ["https://example.com/a", "https://example.com/b"];
-
-  it("开启时请求日期，JSON 原样保留日期和 null", async () => {
-    const data = {
-      results: [
-        { url: urls[0], published_date: "Tue, 01 Dec 2026 00:00:00 GMT" },
-        { url: urls[1], published_date: null },
-      ],
-    };
-    const post = vi.spyOn(runner, "postWithPool").mockResolvedValue({ data, label: "main" });
-    expect(await runCli(args("extract", ...urls, "--include-published-date", "--json"))).toBe(0);
-    expect(post.mock.lastCall?.[2]).toMatchObject({ urls, include_published_date: true });
-    expect(JSON.parse(stdout)).toEqual(data);
+describe("命令行", () => {
+  it("帮助信息写入 stdout，正常退出", async () => {
+    const { code, stdout, stderr } = await cli("--help");
+    expect(code).toBe(0);
+    expect(stdout).toContain("Usage: tavily-cli");
+    expect(stderr).toBe("");
   });
 
-  it("默认不发送 include_published_date", async () => {
-    const post = vi.spyOn(runner, "postWithPool").mockResolvedValue({ data: {}, label: "main" });
-    expect(await runCli(args("extract", ...urls, "--json"))).toBe(0);
-    expect(post.mock.lastCall?.[2]).not.toHaveProperty("include_published_date");
+  it("添加后可以列出掩码 key，未校准的账号有明确提示", async () => {
+    const added = await cli("keys", "add", "main", "tvly-1234567890abcd");
+    expect(added.code).toBe(0);
+    expect(added.stderr).toContain("added main");
+    const listed = await cli("keys", "list", "--json");
+    expect(listed.code).toBe(0);
+    expect(JSON.parse(listed.stdout).keys).toEqual([
+      { label: "main", key: "tvly-…abcd", enabled: true },
+    ]);
+    const usage = await cli("usage");
+    expect(usage.code).toBe(0);
+    expect(usage.stdout).toContain("uncalibrated");
   });
-});
 
-describe("cli", () => {
-  it("writes a quota error as JSON and exits 3", async () => {
-    const code = await runCli(args("search", "hello", "--json"));
+  it.each([
+    { args: ["search", "hello", "--nope"], error: "unknown option '--nope'" },
+    { args: ["usage", "-f"], error: "-f requires --sync" },
+  ])("参数错误只写一个输出流：$error", async ({ args, error }) => {
+    const text = await cli(...args);
+    expect(text.code).toBe(2);
+    expect(text.stdout).toBe("");
+    expect(text.stderr).toContain(error);
+    const json = await cli(...args, "--json");
+    expect(json.code).toBe(2);
+    expect(json.stderr).toBe("");
+    expect(JSON.parse(json.stdout)).toEqual({ error, code: "usage_error" });
+  });
+
+  it("缺少必填参数时不污染 stdout", async () => {
+    const { code, stdout, stderr } = await cli("extract");
+    expect(code).toBe(2);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("missing required argument");
+  });
+
+  it("空号池返回额度错误和添加 key 的提示", async () => {
+    const { code, stdout } = await cli("search", "hello", "--json");
     expect(code).toBe(3);
     expect(JSON.parse(stdout)).toEqual({
       error: "no keys configured; run tavily-cli keys add <label>",
@@ -61,84 +56,19 @@ describe("cli", () => {
     });
   });
 
-  it("adds and lists keys", async () => {
-    expect(await runCli(args("keys", "add", "main", "tvly-1234567890abcd"))).toBe(0);
-    expect(stderr).toContain("added main");
-
-    stdout = "";
-    expect(await runCli(args("keys", "list", "--json"))).toBe(0);
-    expect(JSON.parse(stdout)).toEqual({
-      keys: [{ label: "main", key: "tvly-…abcd", enabled: true }],
+  it("全部跳过时按输出模式报告原因，不重复写入两个流", async () => {
+    await cli("keys", "add", "main", "tvly-1234567890abcd");
+    const text = await cli("search", "hello");
+    expect(text.code).toBe(3);
+    expect(text.stdout).toBe("");
+    expect(text.stderr).toContain("error: no key with known remaining");
+    expect(text.stderr).toContain("  main: uncalibrated");
+    const json = await cli("search", "hello", "--json");
+    expect(json.code).toBe(3);
+    expect(json.stderr).toBe("");
+    expect(JSON.parse(json.stdout)).toMatchObject({
+      code: "quota_exhausted",
+      details: { skips: [{ label: "main", reason: "uncalibrated", remaining: null }] },
     });
-  });
-
-  it("reports usage with unknown keys as uncalibrated", async () => {
-    await runCli(args("keys", "add", "main", "tvly-1234567890abcd"));
-    stdout = "";
-    expect(await runCli(args("usage"))).toBe(0);
-    expect(stdout).toContain("uncalibrated");
-  });
-
-  it("rejects unknown options with exit 2", async () => {
-    expect(await runCli(args("search", "hello", "--nope"))).toBe(2);
-    expect(stdout).toBe("");
-    expect(stderr).toContain("unknown option");
-  });
-
-  it("writes Commander errors as JSON only", async () => {
-    expect(await runCli(args("search", "hello", "--nope", "--json"))).toBe(2);
-    expect(stderr).toBe("");
-    expect(JSON.parse(stdout)).toEqual({
-      error: "unknown option '--nope'",
-      code: "usage_error",
-    });
-  });
-
-  it("keeps missing arguments on stderr in text mode", async () => {
-    expect(await runCli(args("extract"))).toBe(2);
-    expect(stdout).toBe("");
-    expect(stderr).toContain("missing required argument");
-  });
-
-  it("writes command usage errors as JSON only", async () => {
-    expect(await runCli(args("usage", "-f", "--json"))).toBe(2);
-    expect(stderr).toBe("");
-    expect(JSON.parse(stdout)).toEqual({
-      error: "-f requires --sync",
-      code: "usage_error",
-    });
-  });
-
-  it("includes skipped keys in JSON errors without duplicating them on stderr", async () => {
-    await runCli(args("keys", "add", "main", "tvly-1234567890abcd"));
-    stdout = "";
-    stderr = "";
-    expect(await runCli(args("search", "hello", "--json"))).toBe(3);
-    const payload = JSON.parse(stdout);
-    expect(payload.code).toBe("quota_exhausted");
-    expect(payload.details.skips).toEqual([
-      { label: "main", reason: "uncalibrated", remaining: null },
-    ]);
-    expect(stderr).toBe("");
-  });
-
-  it("prints skipped keys after a text quota error", async () => {
-    await runCli(args("keys", "add", "main", "tvly-1234567890abcd"));
-    stdout = "";
-    stderr = "";
-    expect(await runCli(args("search", "hello"))).toBe(3);
-    expect(stdout).toBe("");
-    expect(stderr).toContain("error: no key with known remaining");
-    expect(stderr).toContain("  main: uncalibrated");
-  });
-
-  it("prints help and exits 0", async () => {
-    expect(await runCli(args("--help"))).toBe(0);
-    expect(stdout).toContain("Usage: tavily-cli");
-  });
-
-  it("rejects -f without --sync", async () => {
-    expect(await runCli(args("usage", "-f"))).toBe(2);
-    expect(stderr).toContain("requires --sync");
   });
 });

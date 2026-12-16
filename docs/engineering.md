@@ -65,17 +65,19 @@ skills/tavily/
 
 ## 测试
 
-测试全部基于假传输层与临时 HOME，不访问网络。
+测试不访问网络。命令层通过 `tests/cli-helpers.ts` 捕获单次调用的 stdout 和 stderr，按需替换 `postWithPool`；`runner` 测试只替换 `createApi`，从 CLI 入口验证真实的选号、结算与后台任务。
 
 | 对象 | 覆盖点 |
 |---|---|
-| `cost` | 四个命令的预估公式、上界性质、`usage.credits` 提取 |
-| `pool` | 轮询顺序、跳过原因、全部跳过路径、预留与余额、故障转移 |
+| `cost` | 四个命令的预估公式、取整边界、`usage.credits` 提取 |
+| `pool`、`penalty` | 轮询顺序、跳过原因、预留、余额与额度收紧 |
+| `runner` | 实际消耗与预估回退、故障转移、重试预算、全部跳过后重新选号、退出前校准 |
 | `sync` | 真值计算、计量延迟、周期翻转、租约、失败记录 |
-| `config` | 增删改、重复检测、默认值、key 掩码 |
-| `cli` | `--json` 结构、退出码、help、参数错误、错误流路由、`--output-dir` |
+| `config` | 账号增删、重复检测、默认值、key 掩码 |
+| `cli`、`flags`、`crawl-output` | 参数映射、退出码、输出分流、文件保存和命名 |
+| `docs` | 分命令核对参考表和帮助选项，检查 search 的 SDK 参数覆盖 |
 
-状态与配置的并发写入由同一把文件锁串行化。需要文件隔离的用例通过 `tests/temp-dir.ts` 在系统临时目录下创建独立的 HOME 或输出目录，用例结束后清理。
+需要文件隔离的用例通过 `tests/temp-dir.ts` 创建独立的 HOME 或输出目录，用例结束后清理。`tests/state-fixture.ts` 通过 `state.ts` 的锁事务准备和检查测试状态。纯函数测试不创建临时目录。
 
 ## 分发
 
