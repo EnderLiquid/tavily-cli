@@ -1,0 +1,40 @@
+name: 发布 GitHub Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: aot-*
+          merge-multiple: true
+          path: release
+      - name: 汇总二进制、安装脚本与校验和并发布
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version package.json)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $GITHUB_REF_NAME == "v$version" ]]
+          cp scripts/{install,uninstall}.{sh,ps1} release/
+          cd release
+          assets=(tavily-cli-"$version"-{windows-x64.exe,linux-x64,darwin-arm64,darwin-x64} {install,uninstall}.{sh,ps1})
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${assets[@]}" SHA256SUMS.txt

@@ -4,16 +4,18 @@
 
 ## 技术栈
 
-TypeScript + ESM，Node >= 20.1。参数解析用 `commander`，HTTP 与参数目录用 `@tavily/core`，状态文件锁用 `proper-lockfile`。构建用 tsup，测试用 vitest，格式与 lint 用 biome。
+TypeScript + ESM，Bun >= 1.5.0（CI 固定 1.5.0）。参数解析用 `commander`，HTTP 与参数目录用 `@tavily/core`，状态文件锁用 `proper-lockfile`。Bun 负责依赖、类型检查、测试和构建，Biome 负责格式与 lint。只维护 `bun.lock`。
 
 ## 常用命令
 
 ```bash
-npm run build          # 构建到 dist/
-npm run dev -- usage   # 直接运行源码
-npm test               # 单元测试
-npm run check          # lint、类型检查、测试
-npm link               # 安装到全局
+bun install --frozen-lockfile  # 安装依赖，prepare 同时构建 JS
+bun run dev usage              # 直接运行源码
+bun test                       # 单元测试
+bun run check                  # lint、类型检查、测试
+bun run check:aot              # AOT 兼容性检查和测试
+bun run build                  # npm 产物 dist/cli.js
+bun run build:aot              # 本机独立程序 release/tavily-cli[.exe]
 ```
 
 ## 架构分层

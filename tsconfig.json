@@ -10,8 +10,8 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "types": ["node"],
+    "types": ["bun", "bun-types/vitest"],
     "noEmit": true
   },
-  "include": ["src", "tests", "tsup.config.ts"]
+  "include": ["src", "tests"]
 }

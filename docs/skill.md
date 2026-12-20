@@ -1,6 +1,6 @@
 # Agent skill
 
-仓库内附带的 skill 位于 `skills/tavily/`，随项目一起维护，不通过外部仓库安装。
+仓库内附带的 skill 位于 `skills/tavily/`，与 CLI 一起维护、独立安装。先[安装 CLI](../README.md#安装与升级)，再运行 `npx skills add EnderLiquid/tavily-cli -g`。没有 Node.js 时可手动复制整个 `skills/tavily/` 目录，保留 `references/`。CLI 卸载脚本不移除 skill。
 
 ```
 skills/tavily/

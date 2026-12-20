@@ -12,16 +12,19 @@
     "skills"
   ],
   "engines": {
-    "node": ">=20.1.0"
+    "bun": ">=1.5.0"
   },
   "scripts": {
-    "build": "tsup",
-    "dev": "tsx src/bin.ts",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "build": "bun build ./src/bin.ts --target=bun --external kerberos --outfile dist/cli.js",
+    "build:aot": "bun compile ./src/bin.ts --outfile release/tavily-cli",
+    "dev": "bun --no-env-file run src/bin.ts",
+    "test": "bun test",
+    "test:aot": "bun test --aot",
+    "typecheck": "bun check --no-script",
     "lint": "biome check",
-    "check": "biome check && tsc --noEmit && vitest run",
-    "prepare": "tsup"
+    "check": "biome check && bun check --no-script && bun test",
+    "check:aot": "bun check --no-script --aot ./src/bin.ts && bun test --aot",
+    "prepare": "bun run build"
   },
   "keywords": [
     "tavily",
@@ -35,11 +38,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
-    "@types/node": "^24.10.0",
-    "@types/proper-lockfile": "^4.1.4",
-    "tsup": "^9.0.0",
-    "tsx": "^4.23.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "@types/bun": "1.5.0",
+    "@types/proper-lockfile": "^4.1.4"
   }
 }
