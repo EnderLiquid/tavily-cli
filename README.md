@@ -1,6 +1,6 @@
 # tavily-cli
 
-给 agent 用的 Tavily 检索命令行，带多账号额度池。命令名 `tavily-cli`，配置存放在 `~/.tavily-cli`。
+面向 Agent 的 Tavily CLI，实现了多账号额度池。命令名为 `tavily-cli`，配置存放在 `~/.tavily-cli`。
 
 ```bash
 tavily-cli keys add main tvly-YOUR_KEY

@@ -129,7 +129,6 @@
 
 同步更新以下文件中的 Node / tsup / tsx / vitest / npm 描述：
 
-- `AGENTS.md`
 - `README.md`
 - `docs/engineering.md`
 - `docs/overview.md`（如有涉及运行环境的描述）
@@ -243,7 +242,7 @@
 ## 实施顺序
 
 1. 先 `bun pm migrate`，再更新 `package.json`、`tsconfig.json`、`src/bin.ts`、`src/version.ts`，移除旧工具配置并 `bun install`；保留旧锁直至核对完成。
-2. 更新 `AGENTS.md`、`README.md`、`docs/engineering.md` 等文档。
+2. 更新 `README.md`、`docs/engineering.md` 等文档。
 3. 在本仓库直接验证 `bun run check`、`bun run check:aot`、`bun run build`、`bun run build:aot`，并用临时 `TAVILY_CLI_HOME` 冒烟测试产物。
 4. 编写四个安装/卸载脚本（`scripts/install.ps1`、`scripts/uninstall.ps1`、`scripts/install.sh`、`scripts/uninstall.sh`），在本机用 Windows PowerShell 5.1 和 Git Bash/CI 测试幂等、升级、PATH、卸载。
 5. 编写 `.github/workflows/ci.yml` 与 `release.yml`，产出 AOT 资源、校验和与安装脚本附件。
@@ -293,7 +292,6 @@
 - [src/version.ts](../../../src/version.ts)
 - [tests/cli-helpers.ts](../../../tests/cli-helpers.ts)
 - [tests/temp-dir.ts](../../../tests/temp-dir.ts)
-- [AGENTS.md](../../../AGENTS.md)
 - [README.md](../../../README.md)
 - [docs/engineering.md](../../engineering.md)
 - [docs/overview.md](../../overview.md)
