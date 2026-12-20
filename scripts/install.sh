@@ -33,7 +33,10 @@ add_path() {
     fi
     cat >> "$tmp" <<'PATH_BLOCK'
 # >>> tavily-cli >>>
-case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*|*":$HOME/.local/bin/:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
 # <<< tavily-cli <<<
 PATH_BLOCK
     if cmp -s "$rc" "$tmp"; then
@@ -94,12 +97,17 @@ main() {
         tmp=
     fi
 
+    printf 'tavily-cli %s: %s\n' "$version" "$exe"
+    # 目录可能由系统或上次安装加入 PATH。已生效时不改动任何启动文件。
+    case ":$PATH:" in
+        *":$bin:"*|*":$bin/:"*) return 0 ;;
+    esac
     case ${SHELL:-} in
         */zsh) add_path "$HOME/.zshrc"; if [ -f "$HOME/.zprofile" ]; then add_path "$HOME/.zprofile"; fi ;;
         */bash) add_path "$HOME/.bashrc"; if [ -f "$HOME/.bash_profile" ]; then add_path "$HOME/.bash_profile"; fi ;;
         *) add_path "$HOME/.profile" ;;
     esac
-    printf 'tavily-cli %s: %s\nRestart your shell to refresh PATH.\n' "$version" "$exe"
+    printf 'Restart your shell to refresh PATH.\n'
 }
 
 main "$@"

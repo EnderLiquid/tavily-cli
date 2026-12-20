@@ -24,7 +24,9 @@ irm https://github.com/EnderLiquid/tavily-cli/releases/latest/download/install.p
 curl -fsSL https://github.com/EnderLiquid/tavily-cli/releases/latest/download/install.sh | sh
 ```
 
-脚本会校验二进制的 SHA-256，将程序安装到 `%LOCALAPPDATA%\Programs\tavily-cli` 或 `~/.local/bin` 并更新用户 PATH。重开终端后执行 `tavily-cli --version`。重跑即可升级，同版本且校验一致时跳过二进制下载。未签名的 Windows 程序可能触发 SmartScreen；macOS 程序未经 Apple 公证，可能受 Gatekeeper 限制。
+脚本会校验二进制的 SHA-256。Windows 安装到 `%LOCALAPPDATA%\Programs\tavily-cli` 并更新用户 PATH。macOS 和 Linux 安装到 `~/.local/bin`。如果安装时 PATH 已包含该目录，脚本不会改动 Shell 启动文件。
+
+重开终端后执行 `tavily-cli --version`。重跑即可升级，同版本且校验一致时跳过二进制下载。未签名的 Windows 程序可能触发 SmartScreen；macOS 程序未经 Apple 公证，可能受 Gatekeeper 限制。
 
 要固定版本，可先设置 `TAVILY_CLI_VERSION`（例如 `v0.1.0`），或下载并检查脚本后执行 `.\install.ps1 -Version 0.1.0` / `sh install.sh --version 0.1.0`。软件包与独立程序任选一种即可，避免同名命令冲突。
 

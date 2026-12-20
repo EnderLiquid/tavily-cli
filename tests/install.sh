@@ -54,22 +54,47 @@ case ${1##*/} in
 esac
 MOCK
 chmod +x "$root/curl"
-exe=$HOME/.local/bin/tavily-cli
+bin=$HOME/.local/bin
+exe=$bin/tavily-cli
 sh -n scripts/install.sh
 sh -n scripts/uninstall.sh
-sh < scripts/install.sh
+
+# 登录时先加载 .bashrc，再自行追加安装目录。安装器不应改动这两个文件。
+cat > "$HOME/.bash_profile" <<'PROFILE'
+. "$HOME/.bashrc"
+export PATH="$PATH:$HOME/.local/bin:$HOME/bin"
+PROFILE
+cp "$HOME/.bashrc" "$root/bashrc.before"
+cp "$HOME/.bash_profile" "$root/profile.before"
+bash -ec '. "$HOME/.bash_profile"; sh < scripts/install.sh'
+bash -ec '. "$HOME/.bash_profile"; test "$PATH" = "$1"' bash "$PATH:$bin:$HOME/bin"
 [ -x "$exe" ] && grep -qx '# 1.0.0' "$exe" || exit 1
-fault=offline TAVILY_CLI_VERSION=v1.0.0 sh scripts/install.sh
+cmp "$root/bashrc.before" "$HOME/.bashrc"
+cmp "$root/profile.before" "$HOME/.bash_profile"
+
+# 相似的目录名不能误判为已配置；同版本重装仍需补上缺失的 PATH。
+PATH="${bin}-tools:$PATH" fault=offline TAVILY_CLI_VERSION=v1.0.0 sh scripts/install.sh
 [ "$(grep -c '^# >>> tavily-cli >>>' "$HOME/.bashrc")" -eq 1 ]
 for issue in offline corrupt; do
     if fault=$issue sh scripts/install.sh --version 2.0.0; then exit 1; fi
     grep -qx '# 1.0.0' "$exe"
 done
-sh -s -- --version 2.0.0 < scripts/install.sh
+# 新终端的 PATH 可能来自上次安装。升级应保留原块，卸载才移除。
+printf '%s\n' '# more user settings' >> "$HOME/.bashrc"
+cp "$HOME/.bashrc" "$root/bashrc.installed"
+bash -ec '
+    . "$HOME/.bashrc"
+    . "$HOME/.bashrc"
+    test "$PATH" = "$1"
+    sh -s -- --version 2.0.0 < scripts/install.sh
+' bash "$bin:$PATH"
 grep -qx '# 2.0.0' "$exe"
+cmp "$root/bashrc.installed" "$HOME/.bashrc"
+printf '%s\n' '# more user settings' >> "$root/bashrc.before"
 sh scripts/uninstall.sh
 [ ! -e "$exe" ] && [ -f "$HOME/.tavily-cli/config.json" ] || exit 1
-[ "$(wc -l < "$HOME/.bashrc")" -eq 1 ] && grep -qx '# user settings' "$HOME/.bashrc" || exit 1
+cmp "$root/bashrc.before" "$HOME/.bashrc"
+cmp "$root/profile.before" "$HOME/.bash_profile"
 sh scripts/uninstall.sh --purge
 [ ! -d "$HOME/.tavily-cli" ]
 [ -f "$TAVILY_CLI_HOME/state.json" ]
