@@ -117,7 +117,7 @@ baseRemaining = max(0, min(planRemaining, keyRemaining))
 | 显式校准 | `usage --sync` | 是 | 默认是，`-f` 否 |
 | 全部跳过 | 一轮扫描没有可用号 | 是，上限 `drainTimeoutSec` | 是 |
 
-周期校准与跳号校准进入后台队列，命令结束时统一 drain。全部跳过路径在重试前等待本轮登记的校准。这两个等待点共用配置项 `drainTimeoutSec`（默认 5 秒）。显式校准直接等待自己的请求，不受该上限约束。最小间隔由配置项 `minSyncIntervalSec`（60）控制，按 key 计算。
+周期校准与跳号校准进入后台队列，命令结束时统一 drain。全部跳过路径在重试前等待本轮登记的校准。这两个等待点共用配置项 `drainTimeoutSec`（默认 10 秒）。显式校准直接等待自己的请求，不受该上限约束。最小间隔由配置项 `minSyncIntervalSec`（60）控制，按 key 计算。
 
 额度类失败触发的校准跳过最小间隔，因为它本身就是判定余额有误的证据。
 

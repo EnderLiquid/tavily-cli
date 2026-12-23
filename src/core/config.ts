@@ -22,7 +22,7 @@ export interface Config {
 export const DEFAULTS = {
   syncEvery: 10,
   minSyncIntervalSec: 60,
-  drainTimeoutSec: 5,
+  drainTimeoutSec: 10,
   retries: 1,
   apiBaseUrl: "https://api.tavily.com",
 } as const;

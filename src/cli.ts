@@ -4,7 +4,7 @@ import * as keys from "./commands/keys.js";
 import * as search from "./commands/search.js";
 import * as site from "./commands/site.js";
 import * as usage from "./commands/usage.js";
-import { loadConfig } from "./core/config.js";
+import { DEFAULTS, loadConfig } from "./core/config.js";
 import { drain } from "./core/queue.js";
 import { reportError } from "./ui/report.js";
 import { VERSION } from "./version.js";
@@ -85,7 +85,7 @@ export async function runCli(argv: string[]): Promise<number> {
   } catch (error) {
     code = reportError(error, json);
   }
-  let timeout = 5000;
+  let timeout = DEFAULTS.drainTimeoutSec * 1000;
   try {
     timeout = loadConfig().drainTimeoutSec * 1000;
   } catch {

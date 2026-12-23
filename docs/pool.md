@@ -12,7 +12,7 @@
   ],
   "syncEvery": 10,
   "minSyncIntervalSec": 60,
-  "drainTimeoutSec": 5,
+  "drainTimeoutSec": 10,
   "retries": 1,
   "apiBaseUrl": "https://api.tavily.com"
 }
@@ -23,7 +23,7 @@
 | `keys` | 必需 | 数组顺序就是轮询顺序，也作为优先级使用 |
 | `syncEvery` | 10 | 单个号累计多少次调用后触发周期校准 |
 | `minSyncIntervalSec` | 60 | 自动校准的最小间隔 |
-| `drainTimeoutSec` | 5 | 等待后台校准的上限，同时约束退出前的 drain 与全部跳过后的重试 |
+| `drainTimeoutSec` | 10 | 等待后台校准的上限，同时约束退出前的 drain 与全部跳过后的重试 |
 | `retries` | 1 | 额度类失败时最多再换几个号 |
 | `apiBaseUrl` | `https://api.tavily.com` | 接口地址 |
 
@@ -109,7 +109,7 @@ flowchart TD
 
 一轮扫描没有可用号时：
 
-1. 等待本轮登记的后台校准，上限为 `drainTimeoutSec`（默认 5 秒）。
+1. 等待本轮登记的后台校准，上限为 `drainTimeoutSec`（默认 10 秒）。
 2. 重新扫描一次。
 3. 仍然没有可用号，退出码 3，并在 stderr 列出每个号的跳过原因和当前剩余。
 

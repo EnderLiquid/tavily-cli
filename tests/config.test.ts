@@ -11,7 +11,7 @@ describe("账号配置", () => {
     expect(config.keys).toEqual([]);
     expect(config.syncEvery).toBe(10);
     expect(config.retries).toBe(1);
-    expect(config.drainTimeoutSec).toBe(5);
+    expect(config.drainTimeoutSec).toBe(10);
   });
 
   it("按添加顺序保存账号", async () => {
