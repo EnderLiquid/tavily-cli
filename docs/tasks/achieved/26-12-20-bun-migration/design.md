@@ -268,7 +268,7 @@
 - 本仓库直接迁移并构建，旧 npm 锁中的 33 个运行时依赖版本全部保留。`bun install --frozen-lockfile`、`bun run check`、`bun run check:aot`、两种构建均通过。两套单测各 71 项、265 次断言，无失败。
 - Windows x64 的 JS 和 AOT 版本均为 `0.1.0`，AOT 约 88.5 MB。实际验证了 stdin 添加测试 key、列出、离线查额度和移除。`npm pack --dry-run` 和 `bun pm pack --dry-run` 内容为预期的 6 个文件。
 - Windows PowerShell 5.1、PowerShell 7、Git Bash 模拟安装测试通过，覆盖同版本跳过、升级、校验与网络失败、PATH、卸载、数据清理；Windows 另验证文件占用。脚本测试不访问真实注册表或修改用户配置。若 PowerShell 5.1 继承了 7 的模块路径，安装器会在找不到 `Get-FileHash` 时载入系统自带的 Utility 模块。
-- [CI](../../../.github/workflows/ci.yml) 和[发布工作流](../../../.github/workflows/release.yml) 已通过 actionlint 和 ShellCheck；本地用占位文件检查了 4 个二进制和 4 个脚本的命名及校验和汇总。未运行远端 Actions，Linux/macOS 原生结果、真实 Release 下载与公开后的 skill 安装尚未验证。
+- [CI](../../../../.github/workflows/ci.yml) 和[发布工作流](../../../../.github/workflows/release.yml) 已通过 actionlint 和 ShellCheck；本地用占位文件检查了 4 个二进制和 4 个脚本的命名及校验和汇总。未运行远端 Actions，Linux/macOS 原生结果、真实 Release 下载与公开后的 skill 安装尚未验证。
 
 ## 后续单独待办（不纳入验收）
 
@@ -286,15 +286,15 @@
 
 ## 参考
 
-- [package.json](../../../package.json)
-- [tsconfig.json](../../../tsconfig.json)
-- [src/bin.ts](../../../src/bin.ts)
-- [src/version.ts](../../../src/version.ts)
-- [tests/cli-helpers.ts](../../../tests/cli-helpers.ts)
-- [tests/temp-dir.ts](../../../tests/temp-dir.ts)
-- [README.md](../../../README.md)
-- [docs/engineering.md](../../engineering.md)
-- [docs/overview.md](../../overview.md)
-- [docs/skill.md](../../skill.md)
-- [skills/tavily/SKILL.md](../../../skills/tavily/SKILL.md)
-- [skills/tavily/references/cli.md](../../../skills/tavily/references/cli.md)
+- [package.json](../../../../package.json)
+- [tsconfig.json](../../../../tsconfig.json)
+- [src/bin.ts](../../../../src/bin.ts)
+- [src/version.ts](../../../../src/version.ts)
+- [tests/cli-helpers.ts](../../../../tests/cli-helpers.ts)
+- [tests/temp-dir.ts](../../../../tests/temp-dir.ts)
+- [README.md](../../../../README.md)
+- [docs/engineering.md](../../../engineering.md)
+- [docs/overview.md](../../../overview.md)
+- [docs/skill.md](../../../skill.md)
+- [skills/tavily/SKILL.md](../../../../skills/tavily/SKILL.md)
+- [skills/tavily/references/cli.md](../../../../skills/tavily/references/cli.md)
