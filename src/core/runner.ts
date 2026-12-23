@@ -74,7 +74,6 @@ export async function postWithPool(
 
   const maxAttempts = Math.max(1, Math.min(1 + config.retries, config.keys.length));
   let selection: Selection = result.selection;
-  let lastMessage = "";
 
   for (let attempt = 1; ; attempt++) {
     const entry: KeyEntry = selection.entry;
@@ -88,7 +87,7 @@ export async function postWithPool(
         throw networkError(messageOf(error));
       }
       const status = error.status;
-      lastMessage = messageOf(error);
+      const lastMessage = messageOf(error);
       if (status === 401 || status === 403) {
         await refund(config, entry, options.estimate);
         await markInvalid(config, entry, lastMessage);

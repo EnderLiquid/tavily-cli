@@ -18,7 +18,6 @@
 | 运行时 | `@tavily/core` | 传输层与参数目录 |
 | 运行时 | `proper-lockfile` | 状态文件的跨进程锁 |
 | 开发 | `@types/bun`、`@types/proper-lockfile` | Bun、Node 兼容 API、Vitest 兼容接口和文件锁的类型 |
-| 开发 | `@biomejs/biome` | 格式与 lint |
 
 只使用 `@tavily/core` 的 `createTransport` 与 `searchParameters`，不经过高层客户端：请求体需要逐字段控制，响应里的 `usage` 需要原样读取，`/usage` 也不在高层接口覆盖范围内。
 
@@ -31,12 +30,15 @@
 | `bun run dev usage` | 直接运行源码，这里以查询额度为例 |
 | `bun run build` | 打包 Bun JS 到 `dist/cli.js`；安装项目依赖时 `prepare` 也会执行 |
 | `bun run build:aot` | 为当前平台生成 `release/tavily-cli`（Windows 加 `.exe`） |
-| `bun run lint` / `bun run typecheck` | Biome / Bun 类型检查 |
+| `bun run format` / `bun run format:check` | 用 `bun fmt` 格式化源码和测试 / 只检查，不写入 |
+| `bun run lint` / `bun run typecheck` | 用 `bun lint` 检查代码 / 用 `bun check` 检查类型 |
 | `bun test` / `bun test --aot` | 常规 / AOT 单元测试 |
-| `bun run check` | Biome、类型检查、常规单元测试 |
+| `bun run check` | 格式检查、lint、类型检查、常规单元测试 |
 | `bun run check:aot` | AOT 入口检查和 AOT 单元测试 |
 
-- 项目定义了 `check` 脚本，单独调用内置类型检查器时使用 `bun check --no-script`。测试使用 Bun 的 Vitest 兼容层，`bun-types/vitest` 提供声明，不安装 Vitest。
+- 格式化和 lint 脚本只处理 `src/` 和 `tests/`。[bunfig.toml](../bunfig.toml) 设定行宽 100、两空格缩进；lint 使用 Bun 默认规则。
+- `lint` 和 `check` 与 Bun 内置命令同名，脚本里用 `--no-script` 直接调用内置命令。
+- 测试使用 Bun 的 Vitest 兼容层，`bun-types/vitest` 提供声明，不安装 Vitest。
 - `@tavily/core` 可选的 Negotiate 代理依赖 `kerberos` 未安装；JS 打包时将其标为外部依赖。AOT 可能提示动态 require、可选模块及运行时正则警告；升级 SDK 或 Bun 后重新验证实际产物。
 - npm 命令通过 `env -S bun --no-env-file` 启动，AOT 默认也不读取工作目录的 `.env`。直接执行 JS 用 `bun --no-env-file dist/cli.js`；若外层启动器已载入环境变量，子进程仍会继承它们。
 

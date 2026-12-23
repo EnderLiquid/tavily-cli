@@ -21,8 +21,10 @@
     "test": "bun test",
     "test:aot": "bun test --aot",
     "typecheck": "bun check --no-script",
-    "lint": "biome check",
-    "check": "biome check && bun check --no-script && bun test",
+    "format": "bun fmt src tests",
+    "format:check": "bun fmt --check src tests",
+    "lint": "bun lint --no-script src tests",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun test",
     "check:aot": "bun check --no-script --aot ./src/bin.ts && bun test --aot",
     "prepare": "bun run build"
   },
@@ -37,7 +39,6 @@
     "proper-lockfile": "^4.1.2"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
     "@types/bun": "1.5.0",
     "@types/proper-lockfile": "^4.1.4"
   }
