@@ -1,6 +1,6 @@
 {
   "name": "@enderliquid/tavily-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "面向 Agent 的 Tavily CLI，实现了多账号额度池",
   "license": "MIT",
   "type": "module",
